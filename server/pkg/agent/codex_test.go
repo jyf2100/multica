@@ -518,6 +518,34 @@ func TestNilIfEmpty(t *testing.T) {
 	}
 }
 
+func TestBuildCodexThreadStartParamsEnablesWorkspaceWriteNetwork(t *testing.T) {
+	t.Parallel()
+
+	params := buildCodexThreadStartParams(ExecOptions{
+		Cwd:          "/tmp/workdir",
+		Model:        "gpt-5-codex",
+		SystemPrompt: "follow instructions",
+	})
+
+	if got := params["sandbox"]; got != "workspace-write" {
+		t.Fatalf("expected sandbox=workspace-write, got %v", got)
+	}
+
+	config, ok := params["config"].(map[string]any)
+	if !ok {
+		t.Fatalf("expected config map, got %T", params["config"])
+	}
+
+	wsConfig, ok := config["sandbox_workspace_write"].(map[string]any)
+	if !ok {
+		t.Fatalf("expected sandbox_workspace_write map, got %T", config["sandbox_workspace_write"])
+	}
+
+	if got := wsConfig["network_access"]; got != true {
+		t.Fatalf("expected workspace-write network_access=true, got %v", got)
+	}
+}
+
 func TestCodexProtocolDetectionLegacyBlocksRaw(t *testing.T) {
 	t.Parallel()
 

@@ -13,6 +13,31 @@ import (
 	"time"
 )
 
+func buildCodexThreadStartParams(opts ExecOptions) map[string]any {
+	return map[string]any{
+		"model":                  nilIfEmpty(opts.Model),
+		"modelProvider":          nil,
+		"profile":                nil,
+		"cwd":                    opts.Cwd,
+		"approvalPolicy":         nil,
+		"sandbox":                "workspace-write",
+		"config": map[string]any{
+			// Codex workspace-write sandboxes do not allow network access by
+			// default. Multica tasks require loopback access so the in-sandbox
+			// `multica` CLI can talk back to the local API/daemon.
+			"sandbox_workspace_write": map[string]any{
+				"network_access": true,
+			},
+		},
+		"baseInstructions":       nil,
+		"developerInstructions":  nilIfEmpty(opts.SystemPrompt),
+		"compactPrompt":          nil,
+		"includeApplyPatchTool":  nil,
+		"experimentalRawEvents":  false,
+		"persistExtendedHistory": true,
+	}
+}
+
 // codexBackend implements Backend by spawning `codex app-server --listen stdio://`
 // and communicating via JSON-RPC 2.0 over stdin/stdout.
 type codexBackend struct {
@@ -143,21 +168,7 @@ func (b *codexBackend) Execute(ctx context.Context, prompt string, opts ExecOpti
 		c.notify("initialized")
 
 		// 2. Start thread
-		threadResult, err := c.request(runCtx, "thread/start", map[string]any{
-			"model":                    nilIfEmpty(opts.Model),
-			"modelProvider":            nil,
-			"profile":                  nil,
-			"cwd":                      opts.Cwd,
-			"approvalPolicy":           nil,
-			"sandbox":                  "workspace-write",
-			"config":                   nil,
-			"baseInstructions":         nil,
-			"developerInstructions":    nilIfEmpty(opts.SystemPrompt),
-			"compactPrompt":            nil,
-			"includeApplyPatchTool":    nil,
-			"experimentalRawEvents":    false,
-			"persistExtendedHistory":   true,
-		})
+		threadResult, err := c.request(runCtx, "thread/start", buildCodexThreadStartParams(opts))
 		if err != nil {
 			finalStatus = "failed"
 			finalError = fmt.Sprintf("codex thread/start failed: %v", err)

@@ -930,7 +930,7 @@ func (d *Daemon) runTask(ctx context.Context, task Task, provider string, taskLo
 	// can call the Multica API and the local daemon (e.g. `multica repo checkout`).
 	agentEnv := map[string]string{
 		"MULTICA_TOKEN":        d.client.Token(),
-		"MULTICA_SERVER_URL":   d.cfg.ServerBaseURL,
+		"MULTICA_SERVER_URL":   agentReachableServerBaseURL(d.cfg.ServerBaseURL),
 		"MULTICA_DAEMON_PORT":  fmt.Sprintf("%d", d.cfg.HealthPort),
 		"MULTICA_WORKSPACE_ID": task.WorkspaceID,
 		"MULTICA_AGENT_NAME":   agentName,
@@ -949,6 +949,9 @@ func (d *Daemon) runTask(ctx context.Context, task Task, provider string, taskLo
 	// without polluting the system ~/.codex/skills/.
 	if env.CodexHome != "" {
 		agentEnv["CODEX_HOME"] = env.CodexHome
+	}
+	if err := maybeAddShellIsolationEnv(agentEnv, provider, env.RootDir); err != nil {
+		taskLog.Warn("shell isolation setup failed", "error", err)
 	}
 	backend, err := agent.New(provider, agent.Config{
 		ExecutablePath: entry.Path,

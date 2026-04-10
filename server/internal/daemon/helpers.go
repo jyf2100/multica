@@ -3,6 +3,8 @@ package daemon
 import (
 	"context"
 	"fmt"
+	"net"
+	"net/url"
 	"os"
 	"strconv"
 	"strings"
@@ -51,4 +53,44 @@ func sleepWithContext(ctx context.Context, d time.Duration) error {
 	case <-timer.C:
 		return nil
 	}
+}
+
+// agentReachableServerBaseURL rewrites localhost URLs to IPv4 loopback so
+// sandboxed agent processes do not resolve localhost to ::1 and hit IPv6-
+// specific loopback restrictions. Remote hosts and explicit IPs are left as-is.
+func agentReachableServerBaseURL(raw string) string {
+	u, err := url.Parse(strings.TrimSpace(raw))
+	if err != nil {
+		return raw
+	}
+
+	host := u.Hostname()
+	if host != "localhost" && host != "::1" && host != "[::1]" {
+		return raw
+	}
+
+	if port := u.Port(); port != "" {
+		u.Host = net.JoinHostPort("127.0.0.1", port)
+	} else {
+		u.Host = "127.0.0.1"
+	}
+
+	return u.String()
+}
+
+func maybeAddShellIsolationEnv(env map[string]string, provider, rootDir string) error {
+	if provider != "codex" {
+		return nil
+	}
+
+	shellDotDir := rootDir + "/shell-dotdir"
+	if err := os.MkdirAll(shellDotDir, 0o755); err != nil {
+		return fmt.Errorf("create shell-dotdir: %w", err)
+	}
+
+	// Point zsh startup files at an empty per-task directory so sandboxed
+	// exec_command calls do not source the user's ~/.zshrc and emit unrelated
+	// stderr noise from local tooling like RVM.
+	env["ZDOTDIR"] = shellDotDir
+	return nil
 }

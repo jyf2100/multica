@@ -10,6 +10,7 @@ import {
   Columns3,
   Filter,
   List,
+  Plus,
   SignalHigh,
   SlidersHorizontal,
   User,
@@ -60,6 +61,7 @@ import {
 import { filterIssues } from "../utils/filter";
 import { Tooltip, TooltipTrigger, TooltipContent } from "@multica/ui/components/ui/tooltip";
 import type { Issue } from "@multica/core/types";
+import { useModalStore } from "@multica/core/modals";
 
 // ---------------------------------------------------------------------------
 // HoverCheck — shadcn official pattern (PR #6862)
@@ -333,6 +335,15 @@ export function IssuesHeader({ scopedIssues }: { scopedIssues: Issue[] }) {
 
       {/* Right: filter + display + view toggle */}
       <div className="flex items-center gap-1">
+        <Button
+          size="sm"
+          className="gap-1.5"
+          onClick={() => useModalStore.getState().open("create-issue")}
+        >
+          <Plus className="size-3.5" />
+          New issue
+        </Button>
+
         {/* Filter */}
         <DropdownMenu>
           <Tooltip>

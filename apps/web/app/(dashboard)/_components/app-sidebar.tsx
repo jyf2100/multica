@@ -175,6 +175,8 @@ export function AppSidebar() {
             <Tooltip>
               <TooltipTrigger
                 className="relative flex h-7 w-7 items-center justify-center rounded-lg bg-background text-foreground shadow-sm hover:bg-accent"
+                aria-label="New issue"
+                title="New issue"
                 onClick={() => useModalStore.getState().open("create-issue")}
               >
                 <SquarePen className="size-3.5" />
